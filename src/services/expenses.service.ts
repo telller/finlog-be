@@ -1,9 +1,9 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
-import { UpsertExpense } from '@src/modules/expenses/dto/upsertExpense';
-import { ExpensesDbRepository, TagDbRepository } from '@src/database/repository';
-import { PaginationDto } from '@src/common/dto/pagination.dto';
+import { filter, flatten, map } from 'lodash';
 import * as xlsx from 'xlsx';
-import { filter, flatten, map, some } from 'lodash';
+import { ExpensesDbRepository, TagDbRepository } from '@src/database/repository';
+import { UpsertExpense } from '@src/modules/expenses/dto/upsertExpense';
+import { PaginationDto } from '@src/common/dto/pagination.dto';
 
 @Injectable()
 export class ExpensesService {
@@ -63,15 +63,15 @@ export class ExpensesService {
                 description: row['Назва'],
                 tagId: tagsMap.get(row['Тип'])!,
             }));
-            if (
-                some(
-                    validDataRows,
-                    (row) => !row.spendAt || !row.amount || !row.tagId || !row.description,
-                )
-            ) {
+            const invalidRows = filter(
+                validDataRows,
+                (row) => !row.spendAt || !row.amount || !row.tagId || !row.description,
+            );
+            if (invalidRows.length) {
+                console.log({ invalidRows });
                 throw new BadRequestException('Invalid file');
             }
-            console.log(validDataRows);
+            console.log({ validDataRowsLength: validDataRows.length });
             await this.expensesDbRepository.createExpensesMany(validDataRows);
         } catch (error) {
             console.log(error);
